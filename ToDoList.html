@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Todo List</title>
+
+    <!-- Axios -->
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            padding: 20px;
+        }
+
+        input,
+        select,
+        button {
+            padding: 6px;
+            margin-right: 5px;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            color: white;
+        }
+
+        .add { background: green; }
+        .edit { background: blue; }
+        .update { background: orange; }
+        .delete { background: red; }
+
+        table {
+            width: 100%;
+            margin-top: 15px;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: center;
+        }
+
+        #toast {
+            visibility: hidden;
+            min-width: 200px;
+            background-color: #333;
+            color: white;
+            text-align: center;
+            padding: 10px;
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2>Todo List</h2>
+
+<!-- ✅ FORM added -->
+<form id="todoForm">
+    <input type="text" name="title" placeholder="Todo title" required>
+
+    <select name="completed">
+        <option value="false">false</option>
+        <option value="true">true</option>
+    </select>
+
+    <button class="add" type="submit">Add</button>
+</form>
+
+<!-- Table -->
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Completed</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+</table>
+
+<div id="toast"></div>
+
+<script>
+    const API = "https://jsonplaceholder.typicode.com/todos";
+    const tableBody = document.getElementById("tableBody");
+    const form = document.getElementById("todoForm");
+
+    // 1. Load all todos
+    axios.get(API).then(function (response) {
+        response.data.forEach(function (todo) {
+            addRow(todo);
+        });
+    });
+
+    // 2. Add row to table
+    function addRow(todo) {
+        const row = document.createElement("tr");
+
+        row.innerHTML = `
+            <td>${todo.id}</td>
+            <td class="t">${todo.title}</td>
+            <td class="c">${todo.completed}</td>
+            <td>
+                <button class="edit" onclick="editTodo(this, ${todo.id})">Edit</button>
+                <button class="delete" onclick="deleteTodo(this, ${todo.id})">Delete</button>
+            </td>
+        `;
+
+        tableBody.appendChild(row);
+    }
+
+    // Toast
+    function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.innerText = message;
+        toast.style.visibility = "visible";
+
+        setTimeout(function () {
+            toast.style.visibility = "hidden";
+        }, 2000);
+    }
+
+    // ✅ 3. Add Todo using FormData
+    form.addEventListener("submit", function (event) {
+        event.preventDefault(); // stop page reload
+
+        const formData = new FormData(form);
+
+        const title = formData.get("title");
+        const completed = formData.get("completed");
+
+        axios.post(API, {
+            title: title,
+            completed: completed
+        }).then(function (res) {
+            addRow(res.data);
+            form.reset();
+            showToast("Added Successfully");
+        });
+    });
+
+    // 4. Delete todo
+    function deleteTodo(btn, id) {
+        axios.delete(API + "/" + id).then(function () {
+            btn.parentNode.parentNode.remove();
+            showToast("Deleted Successfully");
+        });
+    }
+
+    // 5. Edit todo
+    function editTodo(btn, id) {
+        const row = btn.parentNode.parentNode;
+
+        const title = row.querySelector(".t").innerText;
+        const completed = row.querySelector(".c").innerText;
+
+        row.querySelector(".t").innerHTML =
+            `<input type="text" value="${title}">`;
+
+        row.querySelector(".c").innerHTML =
+            `<select>
+                <option value="true">true</option>
+                <option value="false">false</option>
+            </select>`;
+
+        btn.innerText = "Update";
+        btn.className = "update";
+        btn.onclick = function () {
+            updateTodo(btn, id);
+        };
+    }
+
+    // 6. Update todo
+    function updateTodo(btn, id) {
+        const row = btn.parentNode.parentNode;
+
+        const newTitle = row.querySelector(".t input").value;
+        const newCompleted = row.querySelector(".c select").value;
+
+        axios.put(API + "/" + id, {
+            title: newTitle,
+            completed: newCompleted
+        }).then(function () {
+            row.querySelector(".t").innerText = newTitle;
+            row.querySelector(".c").innerText = newCompleted;
+
+            btn.innerText = "Edit";
+            btn.className = "edit";
+            btn.onclick = function () {
+                editTodo(btn, id);
+            };
+
+            showToast("Updated Successfully");
+        });
+    }
+</script>
+
+</body>
+</html>
